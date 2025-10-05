@@ -1,0 +1,165 @@
+﻿@{
+    ViewBag.Title = "Bảng điều khiển";
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+}
+
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">@ViewBag.Title</h1>
+</div>
+
+<div class="row">
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Doanh thu (Tháng này)</div>
+                        <div id="totalRevenue" class="h5 mb-0 font-weight-bold text-gray-800">Đang tải...</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Đơn hàng mới (Tháng này)</div>
+                        <div id="newOrdersCount" class="h5 mb-0 font-weight-bold text-gray-800">Đang tải...</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Khách hàng mới (Tháng này)</div>
+                        <div id="newUsersCount" class="h5 mb-0 font-weight-bold text-gray-800">Đang tải...</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-8 col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Doanh thu 7 ngày qua</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-area">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-5">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Đơn hàng gần đây</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <tbody id="recentOrdersBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section myscript {
+    <script>
+$(document).ready(function() {
+    $.ajax({
+        url: '/api/dashboard/data',
+        type: 'GET',
+        success: function(data) {
+            $('#totalRevenue').text(new Intl.NumberFormat('vi-VN').format(data.TotalRevenue) + '₫');
+            $('#newOrdersCount').text(data.NewOrdersCount);
+            $('#newUsersCount').text(data.NewUsersCount);
+
+            var recentOrdersHtml = '';
+            if (data.RecentOrders && data.RecentOrders.length > 0) {
+                data.RecentOrders.forEach(function(order) {
+                    recentOrdersHtml += `
+                        <tr>
+                            <td><a href="/Ad/Order/Details/${order.Id}">#${order.Id}</a></td>
+                            <td>${order.CustomerName}</td>
+                            <td class="text-right">${new Intl.NumberFormat('vi-VN').format(order.TotalAmount)}₫</td>
+                            <td class="text-right"><span class="badge badge-info">${order.Status}</span></td>
+                        </tr>
+                    `;
+                });
+            } else {
+                recentOrdersHtml = '<tr><td colspan="4">Không có đơn hàng nào gần đây.</td></tr>';
+            }
+            $('#recentOrdersBody').html(recentOrdersHtml);
+
+            var ctx = document.getElementById('revenueChart').getContext('2d');
+            var revenueChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.RevenueChartLabels,
+                    datasets: [{
+                        label: "Doanh thu",
+                        lineTension: 0.3,
+                        backgroundColor: "rgba(78, 115, 223, 0.05)",
+                        borderColor: "rgba(78, 115, 223, 1)",
+                        pointRadius: 3,
+                        pointBackgroundColor: "rgba(78, 115, 223, 1)",
+                        pointBorderColor: "rgba(78, 115, 223, 1)",
+                        pointHoverRadius: 3,
+                        pointHoverBackgroundColor: "rgba(78, 115, 223, 1)",
+                        pointHoverBorderColor: "rgba(78, 115, 223, 1)",
+                        pointHitRadius: 10,
+                        pointBorderWidth: 2,
+                        data: data.RevenueChartData,
+                    }],
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    legend: {
+                        display: true,
+                        onClick: (e) => e.stopPropagation()
+                    },
+                    scales: {
+                        yAxes: [{
+                            ticks: {
+                                beginAtZero: true,
+                                callback: function(value, index, values) {
+                                    return new Intl.NumberFormat('vi-VN').format(value) + '₫';
+                                }
+                            }
+                        }]
+                    }
+                }
+            });
+        },
+        error: function() {
+            alert("Không thể tải dữ liệu cho dashboard.");
+        }
+    });
+});
+    </script>
+}

@@ -1,0 +1,168 @@
+﻿@model WebRestful_nfw.Models.modelviews.ProductView
+@{
+    ViewBag.Title = "Thêm mới sản phẩm";
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="card shadow">
+        <div class="card-header">
+            <h6 class="m-0 font-weight-bold text-primary">@ViewBag.Title</h6>
+        </div>
+        <div class="card-body">
+            <form id="productForm">
+                @Html.AntiForgeryToken()
+                <div class="form-group">
+                    <label>Tên sản phẩm</label>
+                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control" })
+                </div>
+                <div class="form-group">
+                    <label>Danh mục</label>
+                    @Html.DropDownListFor(m => m.CategoryId, (SelectList)ViewBag.Categories, "--- Chọn danh mục ---", new { @class = "form-control" })
+                </div>
+                <div class="form-group">
+                    <label>Mô tả</label>
+                    @Html.TextAreaFor(m => m.Description, new { @class = "form-control", rows = 5 })
+                </div>
+
+                <hr />
+                <h5>Các phiên bản sản phẩm</h5>
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Màu sắc</th>
+                            <th>Kích thước</th>
+                            <th>Giá (VNĐ)</th>
+                            <th>Tồn kho</th>
+                            <th>Ảnh đại diện</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="variantsTableBody">
+                    </tbody>
+                </table>
+                <button type="button" id="addVariantBtn" class="btn btn-sm btn-info">+ Thêm phiên bản</button>
+                <hr />
+
+                <button type="button" id="btnSave" class="btn btn-primary">
+                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    Lưu sản phẩm
+                </button>
+                <a href="@Url.Action("Index")" class="btn btn-secondary">Quay lại</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section myscript {
+    <script>
+$(document).ready(function() {
+    // Hàm thêm một dòng variant mới
+    function addVariantRow() {
+        var rowHtml = `<tr>
+            <td><input type="text" class="form-control variant-color" /></td>
+            <td><input type="text" class="form-control variant-size" /></td>
+            <td><input type="number" class="form-control variant-price" /></td>
+            <td><input type="number" class="form-control variant-stock" /></td>
+            <td>
+                <input type="file" class="form-control-file variant-image" accept="image/*" />
+                <img class="img-preview mt-2" style="width: 60px; height: auto; display: none;" />
+            </td>
+            <td><button type="button" class="btn btn-danger btn-sm btn-remove-variant">Xóa</button></td>
+        </tr>`;
+        $('#variantsTableBody').append(rowHtml);
+    }
+
+    $('#addVariantBtn').click(addVariantRow);
+    addVariantRow(); // Tự động thêm 1 dòng khi tải trang
+
+    // Xóa một dòng variant
+    $('#variantsTableBody').on('click', '.btn-remove-variant', function() { $(this).closest('tr').remove(); });
+
+    // Hiển thị ảnh preview khi chọn file
+    $('#variantsTableBody').on('change', '.variant-image', function() {
+        var preview = $(this).siblings('.img-preview')[0];
+        var file = this.files[0];
+        if (file) {
+            preview.src = URL.createObjectURL(file);
+            $(preview).show();
+        } else {
+            $(preview).hide();
+        }
+    });
+
+    // Sự kiện LƯU SẢN PHẨM
+    $('#btnSave').click(async function() {
+        $(this).prop('disabled', true).find('.spinner-border').removeClass('d-none');
+
+        try {
+            // -- BƯỚC A: UPLOAD TẤT CẢ CÁC ẢNH TRƯỚC --
+            var uploadPromises = [];
+            $('#variantsTableBody tr').each(function() {
+                var fileInput = $(this).find('.variant-image')[0];
+                var file = fileInput.files[0];
+
+                if (file) {
+                    var formData = new FormData();
+                    formData.append('file', file);
+
+                    var uploadPromise = $.ajax({
+                        url: '/api/images/upload',
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                    });
+                    uploadPromises.push(uploadPromise);
+                } else {
+                    uploadPromises.push(Promise.resolve(null)); // Không có file, trả về null
+                }
+            });
+
+            var uploadResults = await Promise.all(uploadPromises);
+
+            // -- BƯỚC B: TẠO GÓI DỮ LIỆU SẢN PHẨM --
+            var productData = {
+                Name: $('#Name').val(),
+                Description: $('#Description').val(),
+                CategoryId: $('#CategoryId').val(),
+                Variants: []
+            };
+
+            $('#variantsTableBody tr').each(function(index) {
+                var imageUrl = uploadResults[index] ? uploadResults[index].FilePath : null;
+                var variant = {
+                    Color: $(this).find('.variant-color').val(),
+                    Size: $(this).find('.variant-size').val(),
+                    Price: $(this).find('.variant-price').val(),
+                    Stock: $(this).find('.variant-stock').val(),
+                    ImageUrl: imageUrl
+                };
+                productData.Variants.push(variant);
+            });
+
+            // -- BƯỚC C: GỬI DỮ LIỆU SẢN PHẨM LÊN API --
+            $.ajax({
+                url: '/api/products',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(productData),
+                success: function() {
+                    sessionStorage.setItem('successMessage', 'Thêm sản phẩm thành công!');
+                    window.location.href = '@Url.Action("Index")';
+                },
+                error: function() {
+                    alert('Lỗi! Không thể thêm sản phẩm.');
+                    $('#btnSave').prop('disabled', false).find('.spinner-border').addClass('d-none');
+                }
+            });
+
+        } catch (error) {
+            alert('Lỗi upload ảnh! Vui lòng thử lại.');
+            console.error(error);
+            $('#btnSave').prop('disabled', false).find('.spinner-border').addClass('d-none');
+        }
+    });
+});
+    </script>
+}

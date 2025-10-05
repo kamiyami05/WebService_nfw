@@ -1,0 +1,63 @@
+﻿@model WebRestful_nfw.Models.modelviews.CategoryView
+
+@{
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Chỉnh sửa danh mục";
+}
+
+<div class="container-fluid">
+    <h1 class="h3 mb-2 text-gray-800">@ViewBag.Title</h1>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">ID Danh mục: @Model.Id</h6>
+        </div>
+        <div class="card-body">
+            <form id="editForm">
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.Id)
+
+                <div class="form-group">
+                    <label for="Name">Tên danh mục</label>
+                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control", @id = "Name" })
+                    <span class="text-danger">@Html.ValidationMessageFor(m => m.Name)</span>
+                </div>
+                <button type="button" id="btnUpdate" class="btn btn-primary mt-2">Cập nhật</button>
+                <a href="@Url.Action("Index", "Category", new { area = "Ad" })" class="btn btn-secondary mt-2">Quay lại</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section myscript {
+    <script>
+        $(document).ready(function () {
+            $('#btnUpdate').on('click', function () {
+                var categoryId = $('#Id').val();
+                var categoryName = $('#Name').val();
+                if (!categoryName) {
+                    alert('Tên danh mục không được để trống.');
+                    return;
+                }
+                var data = {
+                    Id: categoryId,
+                    Name: categoryName
+                };
+                $.ajax({
+                    url: '/api/categories/' + categoryId,
+                    type: 'PUT',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data),
+                    success: function (result) {
+                        alert('Cập nhật thành công!');
+                        window.location.href = '@Url.Action("Index", "Category", new { area = "Ad" })';
+                    },
+                    error: function (err) {
+                        alert('Đã xảy ra lỗi khi cập nhật!');
+                        console.log(err);
+                    }
+                });
+            });
+        });
+    </script>
+}

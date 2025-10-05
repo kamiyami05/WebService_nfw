@@ -1,0 +1,155 @@
+﻿@model WebRestful_nfw.Models.modelviews.ProductView
+@{
+    ViewBag.Title = "Chỉnh sửa sản phẩm";
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+}
+<div class="container-fluid">
+    <div class="card shadow">
+        <div class="card-header"><h6 class="m-0 font-weight-bold text-primary">@ViewBag.Title</h6></div>
+        <div class="card-body">
+            <form id="productForm">
+                @Html.HiddenFor(m => m.Id)
+                <div class="form-group">
+                    <label>Tên sản phẩm</label>
+                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control" })
+                </div>
+                <div class="form-group">
+                    <label>Danh mục</label>
+                    @Html.DropDownListFor(m => m.CategoryId, (SelectList)ViewBag.Categories, "--- Chọn danh mục ---", new { @class = "form-control" })
+                </div>
+                <div class="form-group">
+                    <label>Mô tả</label>
+                    @Html.TextAreaFor(m => m.Description, new { @class = "form-control", rows = 5 })
+                </div>
+                <hr />
+                <h5>Các phiên bản sản phẩm</h5>
+                <table class="table table-bordered">
+                    <thead><tr><th>Màu sắc</th><th>Kích thước</th><th>Giá (VNĐ)</th><th>Tồn kho</th><th>Ảnh đại diện</th><th></th></tr></thead>
+                    <tbody id="variantsTableBody">
+                        @if (Model.Variants != null)
+                        {
+                            foreach (var v in Model.Variants)
+                            {
+                                <tr>
+                                    <td><input type="text" class="form-control variant-color" value="@v.Color" /></td>
+                                    <td><input type="text" class="form-control variant-size" value="@v.Size" /></td>
+                                    <td><input type="number" class="form-control variant-price" value="@v.Price" /></td>
+                                    <td><input type="number" class="form-control variant-stock" value="@v.Stock" /></td>
+                                    <td>
+                                        <input type="file" class="form-control-file variant-image" accept="image/*" />
+                                        <input type="hidden" class="variant-image-url" value="@v.ImageUrl" />
+                                        <img class="img-preview mt-2" src="@Url.Content(v.ImageUrl ?? "~/")" style="width: 60px; height: auto; @(string.IsNullOrEmpty(v.ImageUrl) ? "display: none;" : "")" />
+                                    </td>
+                                    <td><button type="button" class="btn btn-danger btn-sm btn-remove-variant">Xóa</button></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+                <button type="button" id="addVariantBtn" class="btn btn-sm btn-info">+ Thêm phiên bản</button>
+                <hr />
+                <button type="button" id="btnSave" class="btn btn-primary">
+                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    Lưu thay đổi
+                </button>
+                <a href="@Url.Action("Index")" class="btn btn-secondary">Quay lại</a>
+            </form>
+        </div>
+    </div>
+</div>
+@section myscript {
+    <script>
+// Code JS cho trang Edit giống hệt trang Create, chỉ khác ở 2 điểm:
+// 1. AJAX type là 'PUT' và URL có thêm id
+// 2. Khi upload ảnh, nếu người dùng không chọn file mới thì phải giữ lại ảnh cũ
+$(document).ready(function() {
+    function addVariantRow() { /* ... code y hệt trang Create ... */ }
+    $('#addVariantBtn').click(addVariantRow);
+    $('#variantsTableBody').on('click', '.btn-remove-variant', function() { $(this).closest('tr').remove(); });
+    $('#variantsTableBody').on('change', '.variant-image', function() { /* ... code y hệt trang Create ... */ });
+
+    $('#btnSave').click(async function() {
+        $(this).prop('disabled', true).find('.spinner-border').removeClass('d-none');
+        try {
+            var uploadPromises = [];
+            $('#variantsTableBody tr').each(function() {
+                var fileInput = $(this).find('.variant-image')[0];
+                var file = fileInput.files[0];
+                var existingUrl = $(this).find('.variant-image-url').val();
+
+                if (file) { // Ưu tiên file mới
+                    var formData = new FormData();
+                    formData.append('file', file);
+                    var uploadPromise = $.ajax({ url: '/api/images/upload', type: 'POST', data: formData, processData: false, contentType: false });
+                    uploadPromises.push(uploadPromise);
+                } else { // Nếu không có file mới, giữ lại url cũ
+                    uploadPromises.push(Promise.resolve({ FilePath: existingUrl }));
+                }
+            });
+
+            var uploadResults = await Promise.all(uploadPromises);
+
+            var productData = { Id: $('#Id').val(), Name: $('#Name').val(), Description: $('#Description').val(), CategoryId: $('#CategoryId').val(), Variants: [] };
+            $('#variantsTableBody tr').each(function(index) {
+                var imageUrl = uploadResults[index] ? uploadResults[index].FilePath : null;
+                var variant = {
+                    Color: $(this).find('.variant-color').val(),
+                    Size: $(this).find('.variant-size').val(),
+                    Price: $(this).find('.variant-price').val(),
+                    Stock: $(this).find('.variant-stock').val(),
+                    ImageUrl: imageUrl
+                };
+                productData.Variants.push(variant);
+            });
+
+            $.ajax({
+                url: '/api/products/' + productData.Id,
+                type: 'PUT', // Dùng PUT để cập nhật
+                contentType: 'application/json',
+                data: JSON.stringify(productData),
+                success: function() {
+                    sessionStorage.setItem('successMessage', 'Cập nhật sản phẩm thành công!');
+                    window.location.href = '@Url.Action("Index")';
+                },
+                error: function() {
+                    alert('Lỗi! Không thể cập nhật sản phẩm.');
+                    $('#btnSave').prop('disabled', false).find('.spinner-border').addClass('d-none');
+                }
+            });
+
+        } catch (error) {
+            alert('Lỗi upload ảnh! Vui lòng thử lại.');
+            console.error(error);
+            $('#btnSave').prop('disabled', false).find('.spinner-border').addClass('d-none');
+        }
+    });
+
+    // Copy lại 2 hàm này từ trang Create
+    function addVariantRow() {
+        var rowHtml = `<tr>
+            <td><input type="text" class="form-control variant-color" /></td>
+            <td><input type="text" class="form-control variant-size" /></td>
+            <td><input type="number" class="form-control variant-price" /></td>
+            <td><input type="number" class="form-control variant-stock" /></td>
+            <td>
+                <input type="file" class="form-control-file variant-image" accept="image/*" />
+                <input type="hidden" class="variant-image-url" value="" />
+                <img class="img-preview mt-2" style="width: 60px; height: auto; display: none;" />
+            </td>
+            <td><button type="button" class="btn btn-danger btn-sm btn-remove-variant">Xóa</button></td>
+        </tr>`;
+        $('#variantsTableBody').append(rowHtml);
+    }
+    $('#variantsTableBody').on('change', '.variant-image', function() {
+        var preview = $(this).siblings('.img-preview')[0];
+        var file = this.files[0];
+        if (file) {
+            preview.src = URL.createObjectURL(file);
+            $(preview).show();
+        } else {
+            $(preview).hide();
+        }
+    });
+});
+    </script>
+}

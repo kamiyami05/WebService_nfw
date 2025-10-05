@@ -1,0 +1,171 @@
+﻿@model WebRestful_nfw.Models.modelviews.UserView
+@{
+    ViewBag.Title = "Thông tin tài khoản";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mx-auto max-w-2xl px-4 py-8">
+    <div id="notification-area"></div>
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-800 dark:text-white">@ViewBag.Title</h1>
+        <button id="edit-profile-btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition">
+            Cập nhật thông tin
+        </button>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-500">Họ và tên</label>
+            <p id="display-name" class="text-lg text-gray-900 dark:text-white">@Model.Username</p>
+        </div>
+        <hr class="dark:border-gray-700">
+        <div>
+            <label class="block text-sm font-medium text-gray-500">Email</label>
+            <p class="text-lg text-gray-900 dark:text-white">@Model.Email</p>
+        </div>
+        <hr class="dark:border-gray-700">
+        <div>
+            <label class="block text-sm font-medium text-gray-500">Số điện thoại</label>
+            <p id="display-phone" class="text-lg text-gray-900 dark:text-white">@(string.IsNullOrWhiteSpace(Model.Phone) ? "Chưa cập nhật" : Model.Phone)</p>
+        </div>
+        <hr class="dark:border-gray-700">
+        <div>
+            <label class="block text-sm font-medium text-gray-500">Địa chỉ</label>
+            <p id="display-address" class="text-lg text-gray-900 dark:text-white">@(string.IsNullOrWhiteSpace(Model.Address) ? "Chưa cập nhật" : Model.Address)</p>
+        </div>
+    </div>
+</div>
+
+
+<div id="profileModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" style="display: none;">
+    <div class="relative top-20 mx-auto p-5 border w-full max-w-xl shadow-lg rounded-md bg-white dark:bg-gray-800">
+        <div class="mt-3">
+            <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white text-center mb-4">Cập nhật thông tin</h3>
+            <form id="profileForm">
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.Id)
+                @Html.HiddenFor(m => m.Email)
+
+                <div class="space-y-4 px-4 py-5 bg-white dark:bg-gray-800">
+                    <div>
+                        <label for="Username" class="block text-sm font-medium">Họ và tên</label>
+                        @Html.TextBoxFor(m => m.Username, new { @class = "mt-1 p-3 border rounded-md w-full" })
+                    </div>
+                    <div>
+                        <label for="Phone" class="block text-sm font-medium">Số điện thoại</label>
+                        @Html.TextBoxFor(m => m.Phone, new { @class = "mt-1 p-3 border rounded-md w-full" })
+                    </div>
+                    <div>
+                        <label for="Address" class="block text-sm font-medium">Địa chỉ chi tiết (số nhà, tên đường)</label>
+                        @Html.TextAreaFor(m => m.Address, new { @class = "mt-1 p-3 border rounded-md w-full", rows = 2 })
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <select id="province-select" class="p-3 border rounded-md w-full"><option value="">-- Tỉnh / thành --</option></select>
+                        <select id="district-select" class="p-3 border rounded-md w-full"><option value="">-- Quận / huyện --</option></select>
+                        <select id="ward-select" class="p-3 border rounded-md w-full"><option value="">-- Phường / xã --</option></select>
+                    </div>
+                </div>
+
+                <div class="items-center px-4 py-3 bg-gray-50 dark:bg-gray-700 text-right">
+                    <button id="close-modal-btn" type="button" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md mr-2 hover:bg-gray-300">Hủy</button>
+                    <button id="save-profile-btn" type="button" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+$(document).ready(function() {
+    $('#edit-profile-btn').click(function() {
+        $('#profileModal').fadeIn();
+    });
+
+    $('#close-modal-btn').click(function() {
+        $('#profileModal').fadeOut();
+    });
+
+    const provinceApi = "https://provinces.open-api.vn/api/";
+
+    $.get(provinceApi + "?depth=1", function (data) {
+        data.forEach(function (province) {
+            $('#province-select').append(`<option value="${province.code}">${province.name}</option>`);
+        });
+    });
+
+    $('#province-select').on('change', function () {
+        const provinceCode = $(this).val();
+        $('#district-select').html('<option value="">-- Quận / huyện --</option>');
+        $('#ward-select').html('<option value="">-- Phường / xã --</option>');
+
+        if (provinceCode) {
+            $.get(provinceApi + `p/${provinceCode}?depth=2`, function (data) {
+                data.districts.forEach(function (district) {
+                    $('#district-select').append(`<option value="${district.code}">${district.name}</option>`);
+                });
+            });
+        }
+    });
+
+    $('#district-select').on('change', function () {
+        const districtCode = $(this).val();
+        $('#ward-select').html('<option value="">-- Phường / xã --</option>');
+
+        if (districtCode) {
+            $.get(provinceApi + `d/${districtCode}?depth=2`, function (data) {
+                data.wards.forEach(function (ward) {
+                    $('#ward-select').append(`<option value="${ward.code}">${ward.name}</option>`);
+                });
+            });
+        }
+    });
+
+
+    $('#save-profile-btn').click(function() {
+        var provinceName = $("#province-select option:selected").text();
+        var districtName = $("#district-select option:selected").text();
+        var wardName = $("#ward-select option:selected").text();
+        var detailAddress = $('#Address').val();
+
+        var addressParts = [];
+        if(detailAddress) addressParts.push(detailAddress);
+        if(wardName && wardName !== '-- Phường / xã --') addressParts.push(wardName);
+        if(districtName && districtName !== '-- Quận / huyện --') addressParts.push(districtName);
+        if(provinceName && provinceName !== '-- Tỉnh / thành --') addressParts.push(provinceName);
+
+        var fullAddress = addressParts.join(", ");
+
+        var formData = {
+            Id: $('#Id').val(),
+            Username: $('#Username').val(),
+            Phone: $('#Phone').val(),
+            Address: fullAddress,
+            __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+        };
+
+        $.ajax({
+            url: '@Url.Action("Index", "Profile")',
+            type: 'POST',
+            data: formData,
+            success: function(response) {
+                if(response.success) {
+                    $('#display-name').text(response.newData.name);
+                    $('#display-phone').text(response.newData.phone || "Chưa cập nhật");
+                    $('#display-address').text(response.newData.address || "Chưa cập nhật");
+                    $('.user-name').text(response.newData.name);
+                    $('#profileModal').fadeOut();
+                    $('#notification-area').html(`<div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">${response.message}</div>`);
+                } else {
+                    alert("Lỗi: " + response.errors.join("\n"));
+                }
+            },
+            error: function() {
+                alert("Đã xảy ra lỗi. Vui lòng thử lại.");
+            }
+        });
+    });
+});
+    </script>
+}

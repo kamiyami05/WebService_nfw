@@ -1,0 +1,209 @@
+﻿/* Custom CSS to better match Điện Máy Xanh's colors and styles */
+body {
+    font-family: 'Nunito', sans-serif;
+}
+
+.dmx-blue-dark {
+    background-color: #288ad6; /* Darker blue from DMX logo */
+}
+
+.dmx-yellow {
+    background-color: #ffd400; /* Yellow from DMX logo */
+}
+
+.dmx-header-top {
+    background-color: #004889; /* Darkest blue for top bar */
+    color: white;
+}
+
+.dmx-header-main {
+    background-color: #005aa7; /* Main header blue */
+    color: white;
+}
+
+.dmx-search-input {
+    border-radius: 9999px; /* Full rounded */
+    padding-left: 1.5rem;
+    padding-right: 3rem; /* Để chừa chỗ cho nút search */
+    background-color: #f1f2f3; /* Light grey background */
+    color: #333; /* Màu chữ */
+}
+
+.dmx-search-btn {
+    background-color: #0060ad;
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    position: absolute; /* Để nút nằm trong input */
+    right: 0.25rem;
+    top: 0.25rem;
+    height: calc(100% - 0.5rem); /* Để nút lấp đầy chiều cao input */
+}
+
+.dmx-category-icon {
+    width: 48px; /* Fixed size for icons */
+    height: 48px;
+    object-fit: contain; /* Đảm bảo ảnh không bị méo */
+}
+
+.dmx-hot-section {
+    background-color: #f2f3f5; /* Light grey background for hot categories */
+}
+
+/* Ensure images scale correctly */
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Trạng thái ẩn mặc định của menu */
+.category-menu .dropdown-menu,
+.user-profile-menu .user-dropdown-menu {
+    transition: all 0.2s ease-out;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    pointer-events: none;
+}
+
+/* Trạng thái hiện khi có class 'open' được thêm bởi JS */
+.category-menu.open .dropdown-menu,
+.user-profile-menu.open .user-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+/* Styles for Product Cards on Home Page */
+.dmx-hot-section .object-contain {
+    object-fit: contain;
+}
+
+.dmx-hot-section .h-48 {
+    height: 12rem; /* 48 * 4px = 192px */
+}
+
+/* Optional: Add hover effect for product card */
+.dmx-hot-section a.block:hover {
+    transform: translateY(-3px); /* Nhấc nhẹ lên khi hover */
+}
+
+.dmx-hot-section a.block {
+    transition: transform 0.2s ease-in-out;
+}
+
+/* For the "MUA ONLINE RẺ HƠN" button */
+.dmx-hot-section button {
+    font-size: 0.875rem; /* text-sm */
+    padding: 0.5rem 1rem;
+}
+
+/* For the badge (if you implement it) */
+.dmx-product-badge {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    background-color: #e53e3e; /* Red-600 */
+    color: white;
+    font-size: 0.75rem; /* text-xs */
+    font-weight: bold;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    z-index: 10;
+}
+
+/* Auth container */
+.auth-container {
+    max-width: 400px;
+    margin: 40px auto;
+    padding: 30px;
+    background-color: #2d3748;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    color: #e2e8f0;
+    text-align: center;
+}
+
+    .auth-container h2 {
+        font-size: 2.25rem;
+        font-weight: 700;
+        margin-bottom: 25px;
+        color: #fff;
+    }
+
+    .auth-container .form-group {
+        margin-bottom: 20px;
+        text-align: left;
+    }
+
+    .auth-container label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #cbd5e0;
+    }
+
+    .auth-container input[type="text"],
+    .auth-container input[type="password"],
+    .auth-container input[type="email"] {
+        width: 100%;
+        padding: 12px;
+        border-radius: 6px;
+        border: 1px solid #4a5568;
+        background-color: #1a202c;
+        color: #e2e8f0;
+        font-size: 1rem;
+        transition: border-color 0.3s, box-shadow 0.3s;
+        box-sizing: border-box;
+    }
+
+        .auth-container input[type="text"]:focus,
+        .auth-container input[type="password"]:focus,
+        .auth-container input[type="email"]:focus {
+            border-color: #63b3ed;
+            box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.5);
+            outline: none;
+        }
+
+    .auth-container .text-red-500 {
+        font-size: 0.875rem;
+        color: #ef4444;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .auth-container .btn {
+        width: 100%;
+        padding: 12px 20px;
+        background-color: #4299e1;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 1.125rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.3s, box-shadow 0.3s;
+        margin-top: 20px;
+    }
+
+        .auth-container .btn:hover {
+            background-color: #3182ce;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+        }
+
+    .auth-container .link {
+        margin-top: 20px;
+        font-size: 0.95rem;
+        color: #cbd5e0;
+    }
+
+        .auth-container .link a {
+            color: #63b3ed;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+            .auth-container .link a:hover {
+                color: #4299e1;
+                text-decoration: underline;
+            }

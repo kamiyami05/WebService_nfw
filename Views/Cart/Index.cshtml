@@ -1,0 +1,127 @@
+﻿@model List<WebRestful_nfw.Models.modelviews.CartItemView>
+@using System.Globalization
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Giỏ hàng của bạn";
+    decimal total = Model.Sum(item => item.Quantity * item.Price);
+}
+
+<div class="container mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">@ViewBag.Title</h1>
+    @if (Model.Any())
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div id="cart-items-container" class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                @foreach (var item in Model)
+                {
+                    <div class="cart-item-row flex items-center space-x-4 mb-6 border-b pb-4" data-variant-id="@item.VariantId">
+                        <img src="@Url.Content(item.ImageUrl ?? "~/content/img/noimage.png")" class="w-24 h-24 object-cover rounded-md" />
+                        <div class="flex-grow">
+                            <a href="@Url.Action("Index", "ProDetail", new { id = item.ProductId })" class="text-lg font-semibold text-gray-900 dark:text-white hover:text-blue-600">@item.ProductName</a>
+                            <p class="text-sm text-gray-500">Màu: @item.Color, Size: @item.Size</p>
+                            <p class="text-md font-bold text-red-600 item-price">@item.Price.ToString("N0")₫</p>
+                        </div>
+                        <div class="flex items-center border rounded">
+                            <input type="number" value="@item.Quantity" min="1" max="@item.MaxQuantity" class="w-16 text-center bg-transparent focus:outline-none quantity-input" />
+                        </div>
+                        <p class="text-lg font-bold text-gray-800 dark:text-white w-32 text-right item-total">@((item.Quantity * item.Price).ToString("N0"))₫</p>
+                        <button class="text-red-500 hover:text-red-700 remove-item-btn text-2xl font-bold">&times;</button>
+                    </div>
+                }
+            </div>
+
+            <div class="lg:col-span-1">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 sticky top-24">
+                    <h2 class="text-xl font-semibold mb-4">Tóm tắt đơn hàng</h2>
+                    <div class="flex justify-between mb-2">
+                        <span>Tổng tiền hàng</span>
+                        <span id="cart-subtotal">@total.ToString("N0")₫</span>
+                    </div>
+                    <hr class="my-4">
+                    <div class="flex justify-between font-bold text-lg">
+                        <span>Tổng cộng</span>
+                        <span id="cart-total" class="text-red-600">@total.ToString("N0")₫</span>
+                    </div>
+                    <a href="@Url.Action("CheckoutFromCart", "Checkout")" class="mt-6 w-full block text-center bg-red-600 text-white font-bold py-3 rounded-lg hover:bg-red-700 transition">Tiến hành thanh toán</a>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-12">
+            <p class="text-xl text-gray-600">Giỏ hàng của bạn đang trống.</p>
+            <a href="@Url.Action("Index", "Home")" class="mt-4 inline-block px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">Tiếp tục mua sắm</a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+    $(document).ready(function() {
+        function debounce(func, delay) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), delay);
+            };
+        }
+
+        function _updateCart(variantId, quantity) {
+            $.ajax({
+                url: '@Url.Action("UpdateCart", "Cart")',
+                type: 'POST',
+                data: { variantId, quantity },
+                success: function(response) {
+                    if(response.success) {
+                        $('#cart-item-count').text(response.newCount);
+                        $('#cart-subtotal, #cart-total').text(response.newTotal + '₫');
+                    }
+                }
+            });
+        }
+
+        const updateCart = debounce(_updateCart, 500);
+
+        $('#cart-items-container').on('input', '.quantity-input', function() {
+            var row = $(this).closest('.cart-item-row');
+            var variantId = row.data('variant-id');
+            var quantity = parseInt($(this).val());
+            var priceText = row.find('.item-price').text();
+            var price = parseFloat(priceText.replace(/[^0-9]/g, ''));
+
+            row.find('.item-total').text(new Intl.NumberFormat('vi-VN').format(quantity * price) + '₫');
+
+            updateCart(variantId, quantity);
+        });
+
+        $('#cart-items-container').on('click', '.remove-item-btn', function() {
+            var row = $(this).closest('.cart-item-row');
+            var variantId = row.data('variant-id');
+
+            if(confirm('Bạn có chắc muốn xóa sản phẩm này khỏi giỏ hàng?')) {
+                 $.ajax({
+                    url: '@Url.Action("RemoveFromCart", "Cart")',
+                    type: 'POST',
+                    data: { variantId },
+                    success: function(response) {
+                        if(response.success) {
+                            row.fadeOut(300, function() { $(this).remove(); });
+                            $('#cart-item-count').text(response.newCount);
+                            $('#cart-subtotal, #cart-total').text(response.newTotal + '₫');
+
+                            if(response.newCount === 0) {
+                                setTimeout(() => location.reload(), 400);
+                            }
+                        }
+                    },
+                    error: function() {
+                        alert("Đã xảy ra lỗi khi xóa sản phẩm.");
+                    }
+                });
+            }
+        });
+    });
+    </script>
+}

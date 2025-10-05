@@ -1,0 +1,34 @@
+﻿@model WebRestful_nfw.Models.modelviews.CategoryView
+
+@{
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Thêm mới danh mục";
+}
+
+<div class="container-fluid">
+    <h1 class="h3 mb-2 text-gray-800">@ViewBag.Title</h1>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Nhập thông tin danh mục</h6>
+        </div>
+        <div class="card-body">
+            @using (Html.BeginForm("Create", "Category", FormMethod.Post, new { area = "Ad" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="form-group">
+                    <label for="Name">Tên danh mục</label>
+                    @Html.TextBoxFor(m => m.Name, new { @class = "form-control", @id = "Name", placeholder = "Nhập tên danh mục..." })
+                    <span class="text-danger">@Html.ValidationMessageFor(m => m.Name)</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-2">Thêm</button>
+                <a href="@Url.Action("Index", "Category", new { area = "Ad" })" class="btn btn-secondary mt-2">Quay lại danh sách</a>
+            }
+        </div>
+    </div>
+</div>
+
+@section myscript {
+}

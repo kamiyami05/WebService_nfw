@@ -1,0 +1,98 @@
+﻿@model WebRestful_nfw.Models.modelviews.OrderDetailView
+@{
+    ViewBag.Title = "Chi tiết Đơn hàng #" + Model.OrderId;
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <h1 class="h3 mb-4 text-gray-800">@ViewBag.Title</h1>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Thông tin chung</h6>
+                <a href="@Url.Action("Index")" class="btn btn-secondary btn-sm">Quay lại danh sách</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5 class="font-weight-bold">Thông tin khách hàng</h5>
+                    <hr>
+                    <p><strong>Tên:</strong> @Model.CustomerName</p>
+                    <p><strong>Địa chỉ:</strong> @(Model.ShippingAddress ?? "Chưa cập nhật")</p>
+                    <p><strong>Số điện thoại:</strong> @(Model.ShippingPhone ?? "Chưa cập nhật")</p>
+                </div>
+                <div class="col-md-6">
+                    <h5 class="font-weight-bold">Thông tin đơn hàng</h5>
+                    <hr>
+                    <p><strong>Ngày đặt:</strong> @Model.OrderDate</p>
+                    <p><strong>Tổng tiền:</strong> @Model.TotalAmount.ToString("N0")₫</p>
+                    <div class="form-group row align-items-center">
+                        <label class="col-sm-4 col-form-label"><strong>Trạng thái:</strong></label>
+                        <div class="col-sm-8">
+                            @{
+                                var statuses = new[] { "Pending", "Processing", "Shipped", "Delivered", "Cancelled" };
+                                var selectList = new SelectList(statuses, Model.Status);
+                            }
+                            @Html.DropDownList("Status", selectList, new { @class = "form-control status-dropdown", data_order_id = Model.OrderId })
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <h5 class="font-weight-bold">Các sản phẩm trong đơn hàng</h5>
+                <hr>
+                <div class="table-responsive">
+                    <table class="table">
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td><img src="@Url.Content(item.ImageUrl ?? "~/images/noimage.png")" style="width: 50px; height: 50px; object-fit: cover;" /></td>
+                                    <td>
+                                        @item.ProductName
+                                        <br />
+                                        <small class="text-muted">@item.Color / @item.Size</small>
+                                    </td>
+                                    <td>@item.Price.ToString("N0")₫ x @item.Quantity</td>
+                                    <td class="text-right font-weight-bold">@((item.Quantity * item.Price).ToString("N0"))₫</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section myscript {
+    <script>
+        // Dùng lại script cập nhật trạng thái từ trang Index
+        $(document).ready(function() {
+            $('.status-dropdown').on('change', function() {
+                var orderId = $(this).data('order-id');
+                var newStatus = $(this).val();
+                if (confirm(`Bạn có chắc muốn đổi trạng thái của đơn hàng #${orderId} thành "${newStatus}" không?`)) {
+                    $.ajax({
+                        url: `/api/orders/${orderId}/status`,
+                        type: 'PUT',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ NewStatus: newStatus }),
+                        success: function(result) {
+                            alert('Cập nhật trạng thái thành công!');
+                        },
+                        error: function() {
+                            alert('Đã xảy ra lỗi. Vui lòng thử lại.');
+                        }
+                    });
+                } else {
+                    // Nếu người dùng bấm "Cancel", cần tải lại trang để dropdown quay về giá trị cũ
+                    location.reload();
+                }
+            });
+        });
+    </script>
+}

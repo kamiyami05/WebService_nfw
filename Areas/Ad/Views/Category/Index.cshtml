@@ -1,0 +1,83 @@
+﻿@{
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Quản lý Danh mục";
+}
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">@ViewBag.Title</h6>
+            <a href="@Url.Action("Create", "Category", new { area = "Ad" })" class="btn btn-sm btn-success">+ Thêm mới</a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th style="width: 10%">Mã</th>
+                            <th>Tên danh mục</th>
+                            <th style="width: 20%">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section myscript {
+    <script>
+        $(document).ready(function () {
+            var table = $('#dataTable').DataTable({
+                "ajax": {
+                    "url": "/api/categories",
+                    "type": "GET",
+                    "dataSrc": ""
+                },
+                "columns": [
+                    { "data": "Id", "width": "10%" },
+                    { "data": "Name" },
+                    {
+                        "data": "Id",
+                        "width": "20%",
+                        "render": function (data, type, row) {
+                            var editUrl = '@Url.Action("Edit", "Category", new { area = "Ad", id = "-1" })'.replace('-1', data);
+                            return `
+                                <a href="${editUrl}" class="btn btn-warning btn-sm">Sửa</a>
+                                <button class="btn btn-danger btn-sm btn-delete" data-id="${data}">Xóa</button>
+                            `;
+                        },
+                        "orderable": false
+                    }
+                ],
+                "language": {
+                    "search": "Tìm kiếm:",
+                    "paginate": { "previous": "Trước", "next": "Sau" },
+                    "zeroRecords": "Không tìm thấy kết quả nào",
+                    "info": "Hiển thị _START_ đến _END_ của _TOTAL_ mục",
+                    "infoEmpty": "Không có dữ liệu",
+                    "emptyTable": "Không có dữ liệu trong bảng"
+                }
+            });
+
+            $('#dataTable tbody').on('click', '.btn-delete', function () {
+                var categoryId = $(this).data('id');
+                if (confirm('Bạn có chắc chắn muốn xóa danh mục này không?')) {
+                    $.ajax({
+                        url: '/api/categories/' + categoryId,
+                        type: 'DELETE',
+                        success: function (result) {
+                            alert('Xóa thành công!');
+                            table.ajax.reload();
+                        },
+                        error: function (err) {
+                            alert('Xóa thất bại! Vui lòng thử lại.');
+                            console.log(err);
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+}

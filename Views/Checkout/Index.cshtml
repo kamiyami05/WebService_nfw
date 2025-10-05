@@ -1,0 +1,174 @@
+﻿@model List<WebRestful_nfw.Models.modelviews.CartItemView>
+@using System.Globalization
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Thông tin giao hàng";
+    var currentUser = ViewBag.CurrentUser as WebRestful_nfw.Models.modelviews.UserView;
+    decimal subtotal = Model.Sum(item => item.Quantity * item.Price);
+    decimal shippingFee = 30000; // Tạm tính
+    decimal total = subtotal + shippingFee;
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
+    <div class="lg:order-1">
+        <h2 class="text-2xl font-semibold mb-4">Thông tin giao hàng</h2>
+        @if (currentUser == null)
+        {
+            <p class="mb-4">Bạn đã có tài khoản? <a href="@Url.Action("Login", "Login")" class="text-blue-600 hover:underline">Đăng nhập</a></p>
+        }
+
+        @using (Html.BeginForm("PlaceOrder", "Checkout", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input type="text" name="FullName" placeholder="Họ và tên" value="@(currentUser?.Username)" class="p-3 border rounded-md w-full col-span-2" required />
+                <input type="email" name="Email" placeholder="Email" value="@(currentUser?.Email)" class="p-3 border rounded-md w-full" required />
+                <input type="tel" name="Phone" placeholder="Số điện thoại" value="@(currentUser?.Phone)" class="p-3 border rounded-md w-full" required />
+            </div>
+            <input type="text" name="Address" placeholder="Địa chỉ chi tiết (số nhà, tên đường...)" value="@(currentUser?.Address)" class="p-3 border rounded-md w-full mt-4" required />
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+                <select id="province-select" name="Province" class="p-3 border rounded-md w-full"><option value="">-- Tỉnh / thành --</option></select>
+                <select id="district-select" name="District" class="p-3 border rounded-md w-full"><option value="">-- Quận / huyện --</option></select>
+                <select id="ward-select" name="Ward" class="p-3 border rounded-md w-full"><option value="">-- Phường / xã --</option></select>
+            </div>
+
+            <h3 class="text-xl font-semibold mt-8 mb-4">Phương thức thanh toán</h3>
+            <div class="space-y-3">
+                <div class="p-4 border rounded-md">
+                    <label class="flex items-center">
+                        <input type="radio" name="paymentMethod" value="COD" checked />
+                        <span class="ml-3">Thanh toán khi giao hàng (COD)</span>
+                    </label>
+                </div>
+                <div class="p-4 border rounded-md">
+                    <label class="flex items-center">
+                        <input type="radio" name="paymentMethod" value="MoMo" />
+                        <span class="ml-3">Thanh toán qua ví MoMo</span>
+                        <img src="https://upload.wikimedia.org/wikipedia/vi/f/fe/MoMo_Logo.png" class="w-6 h-6 ml-auto" />
+                    </label>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-between items-center">
+                <a href="@Url.Action("Index", "Cart")" class="text-blue-600 hover:underline">Quay lại giỏ hàng</a>
+                <button type="submit" id="submit-order-btn" class="bg-blue-600 text-white font-bold py-4 px-8 rounded-lg hover:bg-blue-700 transition">
+                    Hoàn tất đơn hàng
+                </button>
+            </div>
+        }
+    </div>
+
+    <div class="bg-gray-100 dark:bg-gray-800 p-6 rounded-lg lg:order-2">
+        @foreach (var item in Model)
+        {
+            <div class="flex items-center space-x-4 mb-4 border-b pb-4">
+                <div class="relative">
+                    <img src="@Url.Content(item.ImageUrl ?? "~/content/img/noimage.png")" class="w-16 h-16 object-cover rounded-md" />
+                    <span class="absolute -top-2 -right-2 bg-gray-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">@item.Quantity</span>
+                </div>
+                <div class="flex-grow">
+                    <p class="font-semibold text-gray-800 dark:text-white">@item.ProductName</p>
+                    <p class="text-sm text-gray-500">@item.Color / @item.Size</p>
+                </div>
+                <span class="font-semibold text-gray-800 dark:text-white">@((item.Quantity * item.Price).ToString("N0"))₫</span>
+            </div>
+        }
+        <div class="space-y-2 border-b pb-4 mb-4">
+            <div class="flex justify-between text-gray-600 dark:text-gray-300"><span>Tạm tính</span> <span>@subtotal.ToString("N0")₫</span></div>
+            <div class="flex justify-between text-gray-600 dark:text-gray-300"><span>Phí vận chuyển</span> <span>@shippingFee.ToString("N0")₫</span></div>
+        </div>
+        <div class="flex justify-between items-center font-bold text-xl text-gray-800 dark:text-white">
+            <span>Tổng cộng</span>
+            <span class="text-2xl text-red-600">@total.ToString("N0")₫</span>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('input[name="paymentMethod"]').on('change', function () {
+                if ($(this).val() === 'MoMo') {
+                    $('#submit-order-btn').text('Thanh toán qua MoMo');
+                } else {
+                    $('#submit-order-btn').text('Hoàn tất đơn hàng');
+                }
+            });
+
+            const provinceApi = "https://provinces.open-api.vn/api/";
+
+            $.get(provinceApi + "?depth=1", function (data) {
+                data.forEach(function (province) {
+                    $('#province-select').append(`<option value="${province.name}">${province.name}</option>`);
+                });
+            });
+
+            $('#province-select').on('change', function () {
+                const selectedProvinceName = $(this).val();
+                $('#district-select').html('<option value="">-- Quận / huyện --</option>');
+                $('#ward-select').html('<option value="">-- Phường / xã --</option>');
+
+                if (selectedProvinceName) {
+                    $.get(provinceApi + "?depth=1", function (data) {
+                        var province = data.find(p => p.name === selectedProvinceName);
+                        if (province) {
+                            $.get(provinceApi + `p/${province.code}?depth=2`, function (pData) {
+                                pData.districts.forEach(function (district) {
+                                    $('#district-select').append(`<option value="${district.name}">${district.name}</option>`);
+                                });
+                            });
+                        }
+                    });
+                }
+            });
+
+            $('#district-select').on('change', function () {
+                const selectedDistrictName = $(this).val();
+                $('#ward-select').html('<option value="">-- Phường / xã --</option>');
+
+                if (selectedDistrictName) {
+                    $.get(provinceApi + "d/", function (data) {
+                        var district = data.find(d => d.name === selectedDistrictName);
+                        if (district) {
+                            $.get(provinceApi + `d/${district.code}?depth=2`, function (dData) {
+                                dData.wards.forEach(function (ward) {
+                                    $('#ward-select').append(`<option value="${ward.name}">${ward.name}</option>`);
+                                });
+                            });
+                        }
+                    });
+                }
+            });
+             $('form').on('submit', function(e) {
+        var paymentMethod = $('input[name="paymentMethod"]:checked').val();
+
+        if (paymentMethod === 'MoMo') {
+            e.preventDefault();
+
+            var submitButton = $('#submit-order-btn');
+            submitButton.prop('disabled', true).prepend('<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>');
+
+            $.ajax({
+                url: '@Url.Action("PlaceOrder", "Checkout")',
+                type: 'POST',
+                data: $(this).serialize(),
+                success: function(response) {
+                    if (response.success && response.payUrl) {
+                        window.location.href = response.payUrl;
+                    } else {
+                        alert(response.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+                        submitButton.prop('disabled', false).find('.spinner-border').remove();
+                    }
+                },
+                error: function() {
+                    alert('Không thể kết nối đến MoMo. Vui lòng thử lại.');
+                    submitButton.prop('disabled', false).find('.spinner-border').remove();
+                }
+            });
+        }
+    });
+        });
+    </script>
+}

@@ -1,0 +1,97 @@
+﻿@model List<WebRestful_nfw.Models.modelviews.OrderHistoryView>
+@{
+    ViewBag.Title = "Lịch sử mua hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mx-auto max-w-4xl px-4 py-8">
+    <h1 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">@ViewBag.Title</h1>
+
+    @if (Model.Any())
+    {
+        <div class="space-y-6">
+            @foreach (var order in Model)
+            {
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
+                    <div class="bg-gray-100 dark:bg-gray-700 p-4 flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <h2 class="font-semibold text-lg">Đơn hàng #@order.OrderId</h2>
+                            <p class="text-sm text-gray-500">Ngày đặt: @order.OrderDate.ToString("dd/MM/yyyy")</p>
+                        </div>
+                        <div class="text-center">
+                            <span class="font-semibold">Trạng thái:</span>
+                            <span class="text-blue-600 font-bold order-status">@order.Status</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-semibold">Tổng tiền:</span>
+                            <span class="text-red-600 font-bold text-lg">@order.TotalAmount.ToString("N0")₫</span>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        @foreach (var item in order.Items)
+                        {
+                            <div class="flex items-center space-x-4 py-2 border-b last:border-b-0">
+                                <img src="@Url.Content(item.ImageUrl ?? "~/images/noimage.png")" class="w-16 h-16 object-cover rounded-md" />
+                                <div class="flex-grow">
+                                    <p class="font-semibold">@item.ProductName</p>
+                                    <p class="text-sm text-gray-500">@item.Color / @item.Size</p>
+                                </div>
+                                <div class="text-gray-600">
+                                    <span>SL: @item.Quantity</span>
+                                </div>
+                                <div class="text-right font-semibold">
+                                    @((item.Quantity * item.Price).ToString("N0"))₫
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-700/50 flex justify-end gap-3">
+                        <a href="@Url.Action("BuyAgain", "OrderHistory", new { orderId = order.OrderId })" class="px-4 py-2 bg-green-500 text-white text-sm font-semibold rounded-lg hover:bg-green-600">
+                            Mua lại
+                        </a>
+                        @if (order.Status == "Processing" || order.Status == "Delivered")
+                        {
+                            <button class="px-4 py-2 bg-red-500 text-white text-sm font-semibold rounded-lg hover:bg-red-600 btn-request-return" data-order-id="@order.OrderId">
+                                Trả hàng
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p>Bạn chưa có đơn hàng nào.</p>
+    }
+</div>
+
+@section Scripts {
+    <script>
+$(document).ready(function() {
+    $('.btn-request-return').on('click', function() {
+        if (confirm('Bạn có chắc chắn muốn yêu cầu trả hàng cho đơn hàng này không?')) {
+            var button = $(this);
+            var orderId = button.data('order-id');
+            var orderCard = button.closest('.bg-white');
+
+            $.ajax({
+                url: '@Url.Action("RequestReturn", "OrderHistory")',
+                type: 'POST',
+                data: { orderId: orderId },
+                success: function(response) {
+                    alert(response.message);
+                    if (response.success) {
+                        orderCard.find('.order-status').text('Cancelled');
+                        button.remove();
+                    }
+                },
+                error: function() {
+                    alert('Đã xảy ra lỗi. Vui lòng thử lại.');
+                }
+            });
+        }
+    });
+});
+    </script>
+}

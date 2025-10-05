@@ -1,0 +1,109 @@
+﻿@{
+    Layout = "~/Areas/Ad/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Quản lý Sản phẩm";
+}
+
+<div class="container-fluid">
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">@ViewBag.Title</h6>
+            <a href="@Url.Action("Create", "Product", new { area = "Ad" })" class="btn btn-sm btn-success">+ Thêm mới</a>
+        </div>
+        <div class="card-body">
+            <div id="notificationArea"></div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th style="width: 5%">Mã</th>
+                            <th style="width: 10%">Ảnh</th>
+                            <th style="width: 30%">Tên sản phẩm</th>
+                            <th style="width: 15%">Danh mục</th>
+                            <th style="width: 15%">Giá (VNĐ)</th>
+                            <th style="width: 10%">Tồn kho</th>
+                            <th style="width: 15%">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section myscript {
+    <script>
+        $(document).ready(function () {
+            var successMessage = sessionStorage.getItem('successMessage');
+            if (successMessage) {
+                $('#notificationArea').html(`<div class="alert alert-success alert-dismissible fade show" role="alert">${successMessage}<button type="button" class="close" data-dismiss="alert">&times;</button></div>`);
+                sessionStorage.removeItem('successMessage');
+            }
+            var table = $('#dataTable').DataTable({
+                "ajax": {
+                    "url": "/api/products",
+                    "type": "GET",
+                    "dataSrc": ""
+                },
+                "columns": [
+                    { "data": "Id" },
+                    {
+                        "data": "MainImageUrl",
+                        "render": function (data, type, row) {
+                            var imgUrl = data ? data : '/Content/Images/noimage.png';
+                            return `<img src="${imgUrl}" alt="${row.Name}" style="width: 60px; height: auto;"/>`;
+                        },
+                        "orderable": false
+                    },
+                    { "data": "Name" },
+                    { "data": "CategoryName" },
+                    {
+                        "data": "Variants",
+                        "render": function (data, type, row) {
+                             if (data && data.length > 0) {
+                                return new Intl.NumberFormat('vi-VN').format(data[0].Price);
+                             }
+                             return "Chưa có giá";
+                        }
+                    },
+                    { "data": "TotalStock" },
+                    {
+                        "data": "Id",
+                        "render": function (data) {
+                            var editUrl = '@Url.Action("Edit", "Product", new { area = "Ad", id = "-1" })'.replace('-1', data);
+                            return `<a href="${editUrl}" class="btn btn-warning btn-sm">Sửa</a> <button class="btn btn-danger btn-sm btn-delete" data-id="${data}">Xóa</button>`;
+                        },
+                        "orderable": false
+                    }
+                ],
+                 "language": {
+                    "search": "Tìm kiếm:",
+                    "paginate": { "previous": "Trước", "next": "Sau" },
+                    "zeroRecords": "Không tìm thấy sản phẩm nào",
+                    "info": "Hiển thị _START_ đến _END_ của _TOTAL_ mục",
+                    "infoEmpty": "Không có dữ liệu",
+                    "emptyTable": "Không có dữ liệu trong bảng"
+                }
+            });
+
+            $('#dataTable tbody').on('click', '.btn-delete', function () {
+                var id = $(this).data('id');
+                if (confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')) {
+                    $.ajax({
+                        url: '/api/products/' + id,
+                        type: 'DELETE', 
+                        success: function () {
+                            alert('Xóa thành công!');
+                            table.ajax.reload();
+                        },
+                        error: function() {
+                            alert('Xóa thất bại! Có thể sản phẩm này đã được sử dụng trong một đơn hàng.');
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+}

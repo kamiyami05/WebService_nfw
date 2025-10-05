@@ -1,0 +1,449 @@
+﻿@model WebRestful_nfw.Models.modelviews.ProductView
+@using Newtonsoft.Json;
+@using System.Globalization;
+@using WebRestful_nfw.Models.modelviews;
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = Model?.Name ?? "Chi tiết sản phẩm";
+}
+
+<div class="container mx-auto px-4 py-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+
+        <div class="flex flex-col items-center">
+            <div class="mb-4 w-full h-96 flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+                <img id="mainImage" src="@Url.Content(Model.Variants.FirstOrDefault(v => !string.IsNullOrEmpty(v.ImageUrl))?.ImageUrl ?? "~/content/img/noimage.png")" alt="@Model.Name" class="max-h-full max-w-full object-contain transition-transform duration-300 ease-in-out">
+            </div>
+            <div id="thumbnailContainer" class="flex justify-center flex-wrap gap-2 w-full">
+            </div>
+        </div>
+
+        <div class="flex flex-col">
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">@Model.Name</h1>
+
+            <div class="flex items-center text-sm text-gray-500 dark:text-gray-400 mb-4">
+                <span>Đã bán @Model.TotalSoldCount</span>
+            </div>
+
+            <div class="mb-6 bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
+                <p id="productPrice" class="text-red-600 text-4xl font-extrabold">Vui lòng chọn size</p>
+            </div>
+
+            <div class="mb-4">
+                <h3 class="text-md font-semibold text-gray-800 dark:text-white mb-2">Màu sắc: <span id="selectedColorName" class="font-bold"></span></h3>
+                <div id="colorSelector" class="flex flex-wrap gap-3"></div>
+            </div>
+
+            <div class="mb-4">
+                <h3 class="text-md font-semibold text-gray-800 dark:text-white mb-2">Kích thước:</h3>
+                <div id="sizeSelector" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="text-sm text-gray-600 dark:text-gray-300 mb-6">
+                <span id="stockStatus"></span>
+            </div>
+
+            <div class="flex items-center space-x-4 mb-6">
+                <span class="font-semibold text-gray-800 dark:text-white">Số lượng:</span>
+                <div class="flex items-center border border-gray-300 rounded">
+                    <button id="btn-minus" class="px-3 py-1 text-lg">-</button>
+                    <input id="quantity" type="number" value="1" min="1" class="w-12 text-center border-l border-r bg-transparent focus:outline-none" />
+                    <button id="btn-plus" class="px-3 py-1 text-lg">+</button>
+                </div>
+            </div>
+
+            <div class="mt-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
+                @if (Session["CurrentUser"] != null)
+                {
+                    <button id="addToCartBtn" class="bg-yellow-400 text-blue-800 font-bold py-3 px-6 rounded-lg hover:bg-yellow-500 transition w-full disabled:bg-gray-400" disabled>Thêm vào giỏ hàng</button>
+                    <button id="buyNowBtn" class="bg-red-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-red-700 transition w-full disabled:bg-gray-400" disabled>Mua Ngay</button>
+                }
+                else
+                {
+                    <div class="col-span-2 mt-4 p-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700">
+                        <p><a href="@Url.Action("Login", "Login")" class="font-bold hover:underline">Đăng nhập</a> để mua hàng.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+        <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-3">Mô tả sản phẩm</h3>
+        <div class="text-gray-700 dark:text-gray-200 leading-relaxed prose dark:prose-invert">
+            @Html.Raw(Model.Description?.Replace("\n", "<br />"))
+        </div>
+    </div>
+    <div class="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+        <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">Đánh giá sản phẩm</h3>
+
+        @if (Session["CurrentUser"] != null)
+        {
+            <div class="border-b dark:border-gray-700 pb-6 mb-6">
+                <h4 class="font-semibold mb-2">Viết đánh giá của bạn</h4>
+                <div class="flex items-center mb-2" id="star-rating">
+                    <span class="mr-2">Chất lượng:</span>
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        <i class="far fa-star text-yellow-400 cursor-pointer text-xl" data-value="@i"></i>
+                    }
+                </div>
+                <form id="review-form">
+                    <input type="hidden" id="rating-value" value="0" />
+                    <textarea id="review-comment" class="w-full p-2 border rounded-md" rows="3" placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."></textarea>
+                    <div class="mt-2">
+                        <label class="block text-sm font-medium">Thêm hình ảnh (tối đa 5 ảnh)</label>
+                        <input type="file" id="review-images" class="mt-1" multiple accept="image/*" />
+                        <div id="image-preview-container" class="mt-2 flex flex-wrap gap-2"></div>
+                    </div>
+                    <button id="submit-review-btn" type="button" class="mt-3 bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Gửi đánh giá</button>
+                </form>
+            </div>
+        }
+
+        <div id="review-list" class="space-y-6">
+            @if (ViewBag.Reviews != null && (ViewBag.Reviews as List<ReviewView>).Any())
+            {
+                foreach (var review in (List<ReviewView>)ViewBag.Reviews)
+                {
+                    <div class="flex space-x-4 border-b dark:border-gray-700 pb-4 last:border-b-0">
+                        <img src="@Url.Content(review.UserImage ?? "~/content/img/user.png")" class="w-12 h-12 rounded-full object-cover" />
+                        <div class="flex-grow">
+                            <p class="font-semibold text-gray-900 dark:text-white">@review.UserName</p>
+                            <div class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <i class="@(i <= review.Rating ? "fas" : "far") fa-star text-yellow-400"></i>
+                                }
+                                <span class="ml-2">@review.CreatedAt</span>
+                            </div>
+                            <p class="mt-1 text-gray-700 dark:text-gray-200">@review.Comment</p>
+                            @if (review.ImageUrls?.Any() ?? false)
+                            {
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @foreach (var imgUrl in review.ImageUrls)
+                                    {
+                                        <img src="@Url.Content(imgUrl)" class="w-24 h-24 object-cover rounded-md" />
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-gray-500 dark:text-gray-400">Chưa có đánh giá nào cho sản phẩm này.</p>
+            }
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+$(document).ready(function () {
+    const productData = @Html.Raw(JsonConvert.SerializeObject(Model));
+    const productId = @Model.Id;
+    const defaultUserImage = '@Url.Content("~/content/img/user.png")';
+    let selectedVariant = null;
+
+    const colorMap = {
+        'đen': 'bg-black',
+        'trắng': 'bg-white border',
+        'xanh dương': 'bg-blue-600',
+        'đỏ': 'bg-red-600',
+        'xám': 'bg-gray-500',
+        'xanh lá': 'bg-green-500',
+        'nâu': 'bg-yellow-800'
+    };
+
+    function updateDisplay(variant) {
+        selectedVariant = variant;
+        if (variant && variant.Stock > 0) {
+            $('#productPrice').text(new Intl.NumberFormat('vi-VN').format(variant.Price) + '₫');
+            $('#stockStatus').text(`Còn ${variant.Stock} sản phẩm`);
+            $('#addToCartBtn, #buyNowBtn').prop('disabled', false);
+            $('#quantity').attr('max', variant.Stock);
+            if (parseInt($('#quantity').val()) > variant.Stock) {
+                $('#quantity').val(variant.Stock);
+            }
+        } else {
+            $('#productPrice').text(variant ? 'Hết hàng' : 'Vui lòng chọn size');
+            $('#stockStatus').text(variant ? 'Hết hàng' : '');
+            $('#addToCartBtn, #buyNowBtn').prop('disabled', true);
+        }
+    }
+
+    function updateMainImage(imageUrl) {
+        $('#mainImage').attr('src', imageUrl || '/content/img/noimage.png');
+    }
+
+    function renderThumbnails(selectedColor) {
+        $('#thumbnailContainer').empty();
+        const variantsOfColor = productData.Variants.filter(v => v.Color.trim().toLowerCase() === selectedColor);
+        const uniqueImageUrls = [...new Set(variantsOfColor.map(v => v.ImageUrl).filter(url => url))];
+
+        uniqueImageUrls.forEach(url => {
+            $('#thumbnailContainer').append(`<img src="${url}" class="h-16 w-16 object-cover rounded-md cursor-pointer border-2 border-transparent hover:border-blue-500 thumb-image" />`);
+        });
+        $('#thumbnailContainer').find('.thumb-image').first().addClass('border-blue-500');
+    }
+
+    function renderSizes(selectedColor, autoSelectFirst = false) {
+        $('#sizeSelector').empty();
+        const variantsOfColor = productData.Variants.filter(v => v.Color.trim().toLowerCase() === selectedColor);
+        variantsOfColor.forEach(variant => {
+            $('#sizeSelector').append(`<button class="px-4 py-1 border rounded-md text-sm hover:bg-gray-200 disabled:opacity-50 size-btn" data-variant-id="${variant.Id}" ${variant.Stock === 0 ? 'disabled' : ''}>${variant.Size}</button>`);
+        });
+
+        if (autoSelectFirst) {
+            const firstAvailableSize = $('.size-btn:not(:disabled)').first();
+            if (firstAvailableSize.length > 0) {
+                firstAvailableSize.click();
+            } else if (variantsOfColor.length > 0) {
+                updateDisplay(variantsOfColor[0]);
+            }
+        }
+    }
+
+    function renderColors() {
+        $('#colorSelector').empty();
+        const distinctColors = [...new Set(productData.Variants.map(v => v.Color.trim().toLowerCase()))];
+        distinctColors.forEach(colorLC => {
+            const representativeVariant = productData.Variants.find(v => v.Color.trim().toLowerCase() === colorLC);
+            const originalColorName = representativeVariant.Color.trim();
+            const cssClass = colorMap[colorLC] || 'bg-gray-200 border';
+            $('#colorSelector').append(`<button class="w-8 h-8 rounded-full border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 color-btn" data-color-lc="${colorLC}" data-color-original="${originalColorName}" title="${originalColorName}"><span class="block w-full h-full rounded-full ${cssClass}"></span></button>`);
+        });
+    }
+
+    $('#colorSelector').on('click', '.color-btn', function() {
+        $('.color-btn').removeClass('ring-2 ring-blue-500 ring-offset-2');
+        $(this).addClass('ring-2 ring-blue-500 ring-offset-2');
+        const colorLC = $(this).data('color-lc');
+        $('#selectedColorName').text($(this).data('color-original'));
+
+        const firstVariantOfColor = productData.Variants.find(v => v.Color.trim().toLowerCase() === colorLC);
+        if (firstVariantOfColor) {
+            updateMainImage(firstVariantOfColor.ImageUrl);
+        }
+
+        renderThumbnails(colorLC);
+        renderSizes(colorLC, true);
+    });
+
+    $('#sizeSelector').on('click', '.size-btn', function() {
+        $('.size-btn').removeClass('bg-blue-600 text-white').addClass('border');
+        $(this).removeClass('border').addClass('bg-blue-600 text-white');
+        const variantId = $(this).data('variant-id');
+        const variant = productData.Variants.find(v => v.Id === variantId);
+        updateDisplay(variant);
+    });
+
+    $('#thumbnailContainer').on('click', '.thumb-image', function() {
+        $('.thumb-image').removeClass('border-blue-500');
+        $(this).addClass('border-blue-500');
+        updateMainImage($(this).attr('src'));
+    });
+
+    $('#btn-minus').click(function() {
+        let currentVal = parseInt($('#quantity').val());
+        if (currentVal > 1) {
+            $('#quantity').val(currentVal - 1);
+        }
+    });
+
+    $('#btn-plus').click(function() {
+        let currentVal = parseInt($('#quantity').val());
+        let maxVal = parseInt($('#quantity').attr('max')) || 1;
+        if (currentVal < maxVal) {
+            $('#quantity').val(currentVal + 1);
+        }
+    });
+
+    $('#addToCartBtn').on('click', function() {
+        if (!selectedVariant) {
+            alert('Vui lòng chọn đầy đủ màu sắc và kích thước!');
+            return;
+        }
+        var quantity = parseInt($('#quantity').val());
+        var variantId = selectedVariant.Id;
+
+        $(this).prop('disabled', true);
+
+        $.ajax({
+            url: '@Url.Action("AddToCart", "Cart")',
+            type: 'POST',
+            data: {
+                variantId: variantId,
+                quantity: quantity
+            },
+            success: function(response) {
+                alert(response.message);
+                if (response.success) {
+                    $('#cart-item-count').text(response.newCount);
+                }
+            },
+            error: function() {
+                alert('Có lỗi xảy ra, vui lòng thử lại.');
+            },
+            complete: function() {
+                $('#addToCartBtn').prop('disabled', false);
+            }
+        });
+    });
+
+    $('#buyNowBtn').on('click', function() {
+        if (!selectedVariant) {
+            alert('Vui lòng chọn đầy đủ màu sắc và kích thước!');
+            return;
+        }
+        var quantity = parseInt($('#quantity').val());
+        var variantId = selectedVariant.Id;
+
+        $.ajax({
+            url: '@Url.Action("BuyNow", "Checkout")',
+            type: 'POST',
+            data: { variantId: variantId, quantity: quantity },
+            success: function(response) {
+                if (response.success) {
+                    window.location.href = response.redirectTo;
+                }
+            },
+            error: function() { alert('Có lỗi xảy ra, vui lòng thử lại.'); }
+        });
+    });
+
+    renderColors();
+    if ($('.color-btn').length > 0) {
+        $('.color-btn').first().click();
+    } else {
+        updateDisplay(null);
+    }
+
+    function renderReviews(reviews) {
+        const $list = $('#review-list');
+        $list.empty();
+        if (!reviews || reviews.length === 0) {
+            $list.append('<p class="text-gray-500 dark:text-gray-400">Chưa có đánh giá nào cho sản phẩm này.</p>');
+            return;
+        }
+        reviews.forEach(r => {
+            const stars = Array.from({ length: 5 }, (_, i) =>
+                `<i class="${i < r.Rating ? "fas" : "far"} fa-star text-yellow-400"></i>`
+            ).join('');
+            const images = (r.ImageUrls || []).map(url =>
+                `<img src="${url}" class="w-24 h-24 object-cover rounded-md" />`
+            ).join('');
+            $list.append(`
+                <div class="flex space-x-4 border-b dark:border-gray-700 pb-4 last:border-b-0">
+                    <img src="${r.UserImage || defaultUserImage}" class="w-12 h-12 rounded-full object-cover" />
+                    <div class="flex-grow">
+                        <p class="font-semibold text-gray-900 dark:text-white">${r.UserName}</p>
+                        <div class="flex items-center text-sm text-gray-500 dark:text-gray-400">${stars}<span class="ml-2">${r.CreatedAt}</span></div>
+                        <p class="mt-1 text-gray-700 dark:text-gray-200">${r.Comment}</p>
+                        <div class="mt-2 flex flex-wrap gap-2">${images}</div>
+                    </div>
+                </div>
+            `);
+        });
+    }
+
+    function loadReviews() {
+        $.getJSON(`/api/reviews/${productId}`, function (data) {
+            renderReviews(data);
+        }).fail(function () {
+            $('#review-list').html('<p class="text-gray-500 dark:text-gray-400">Lỗi khi tải đánh giá.</p>');
+        });
+    }
+
+    loadReviews();
+
+    $('#star-rating i').on('mouseenter', function () {
+        const rating = $(this).data('value');
+        $('#star-rating i').each(function (index) {
+            $(this).toggleClass('fas', index < rating).toggleClass('far', index >= rating);
+        });
+    }).on('mouseleave', function () {
+        const currentRating = $('#rating-value').val();
+        $('#star-rating i').each(function (index) {
+            $(this).toggleClass('fas', index < currentRating).toggleClass('far', index >= currentRating);
+        });
+    }).on('click', function () {
+        $('#rating-value').val($(this).data('value'));
+    });
+    $('#review-images').on('change', function (e) {
+        $('#image-preview-container').empty();
+        const files = e.target.files;
+        if (files.length > 5) {
+            alert("Bạn chỉ có thể upload tối đa 5 ảnh.");
+            $(this).val('');
+            return;
+        }
+        Array.from(files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = e =>
+                $('#image-preview-container').append(`<img src="${e.target.result}" class="w-24 h-24 object-cover rounded-md" />`);
+            reader.readAsDataURL(file);
+        });
+    });
+
+    $('#submit-review-btn').on('click', async function () {
+        const rating = parseInt($('#rating-value').val());
+        if (rating === 0) { alert('Vui lòng chọn số sao.'); return; }
+        const comment = $('#review-comment').val();
+        const files = $('#review-images')[0].files;
+
+        $(this).prop('disabled', true).text('Đang gửi...');
+        let uploadedImageUrls = [];
+
+        if (files.length > 0) {
+            const uploadPromises = Array.from(files).map(file => {
+                const formData = new FormData();
+                formData.append('file', file);
+                return $.ajax({
+                    url: '/api/images/upload',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    error: function (xhr, status, error) {
+                        console.error('Upload error:', error, xhr.responseText);
+                    }
+                });
+            });
+            try {
+                const uploadResults = await Promise.all(uploadPromises);
+                uploadedImageUrls = uploadResults.map(res => res.FilePath);
+            } catch (err) {
+                console.error('Upload failed:', err);
+                alert("Lỗi upload ảnh: " + (err.message || 'Unknown error'));
+                $(this).prop('disabled', false).text('Gửi đánh giá');
+                return;
+            }
+        }
+
+        $.ajax({
+            url: '/api/reviews',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ ProductId: productId, Rating: rating, Comment: comment, ImageUrls: uploadedImageUrls }),
+            success: function (res) {
+                alert(res.message);
+                $('#submit-review-btn').prop('disabled', false).text('Gửi đánh giá');
+                $('#review-form')[0].reset();
+                $('#image-preview-container').empty();
+                $('#rating-value').val(0);
+                $('#star-rating i').removeClass('fas').addClass('far');
+                loadReviews();
+            },
+            error: function (xhr) {
+                console.error('Review submit error:', xhr.responseText);
+                alert(xhr.status === 401 ? 'Bạn cần đăng nhập để gửi đánh giá.' : 'Đã xảy ra lỗi khi gửi đánh giá: ' + (xhr.responseText || 'Unknown error'));
+                $('#submit-review-btn').prop('disabled', false).text('Gửi đánh giá');
+            }
+        });
+    });
+});
+        </script>
+    }

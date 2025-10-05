@@ -1,0 +1,12 @@
+﻿@{
+    ViewBag.Title = "Đặt hàng thành công";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="text-center py-12">
+    <h1 class="text-3xl font-bold text-green-600 mb-4">Đặt hàng thành công!</h1>
+    <p class="text-lg text-gray-700">Cảm ơn bạn đã mua hàng. Đơn hàng của bạn với mã số #@ViewBag.OrderId đang được xử lý.</p>
+    <a href="@Url.Action("Index", "Home")" class="mt-6 inline-block px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">
+        Tiếp tục mua sắm
+    </a>
+</div>

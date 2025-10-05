@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - MyShop</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="@Url.Content("~/Content/layout/styles.css")" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    @using WebRestful_nfw.Models.modelviews
+    @using Newtonsoft.Json
+</head>
+<body class="bg-gray-50 dark:bg-gray-900">
+    <nav class="dmx-header-main py-3 sticky top-0 z-50">
+        <div class="container mx-auto flex items-center justify-between px-4">
+            <a href="/" class="flex items-center space-x-2">
+                <span class="text-yellow-400 text-xl font-bold">MyShop</span>
+            </a>
+
+            <div class="relative category-menu">
+                <button id="categoryMenuButton" class="flex items-center text-white px-3 py-2 rounded-lg hover:bg-blue-600 focus:outline-none">
+                    <i class="fas fa-bars mr-2"></i>
+                    Danh mục
+                </button>
+                <div id="categoryDropdown" class="dropdown-menu absolute top-full left-0 bg-white shadow-lg rounded-lg mt-1 z-20 w-48">
+                    @{
+                    }
+                    @if (ViewBag.Categories != null && (ViewBag.Categories as List<CategoryView>).Any())
+                    {
+                        foreach (var category in (ViewBag.Categories as List<CategoryView>))
+                        {
+                            <a href="@Url.Action("Index", "Home", new { cateId = category.Id })"
+                               class="block px-4 py-2 text-gray-800 hover:bg-blue-600 hover:text-white">
+                                @category.Name
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <p class="px-4 py-2 text-gray-500">Không có danh mục</p>
+                    }
+                </div>
+            </div>
+
+            <div class="relative flex-grow mx-6 max-w-xl">
+            </div>
+
+            <div class="flex items-center space-x-4">
+                @{
+                    UserView currentUser = Session["CurrentUser"] as UserView;
+                }
+                @if (currentUser != null)
+                {
+                    <a href="@Url.Action("Index", "Cart")" class="relative flex items-center text-white hover:text-yellow-400">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span id="cart-item-count" class="absolute -top-2 -right-2 bg-red-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                            @ViewBag.CartItemCount
+                        </span>
+                    </a>
+                    <div class="relative user-profile-menu ml-4">
+                        <button id="userMenuButton" class="flex items-center space-x-2 text-white no-underline">
+                            <img src="@Url.Content("~/Content/img/user.png")"
+                                 alt="@currentUser.Username"
+                                 class="w-8 h-8 rounded-full object-cover border-2 border-yellow-400" />
+                            <span class="text-sm font-semibold text-yellow-400 user-name">@currentUser.Username</span>
+                            <i class="fas fa-caret-down text-yellow-400"></i>
+                        </button>
+                        <div id="userDropdown" class="user-dropdown-menu absolute top-full right-0 bg-white shadow-lg rounded-lg mt-1 z-20 w-48">
+                            <a href="@Url.Action("index", "Profile")" class="block px-4 py-2 text-gray-800 hover:bg-blue-600 hover:text-white">
+                                <i class="fas fa-user-circle mr-2"></i> Thông tin
+                            </a>
+                            <a href="@Url.Action("Index", "OrderHistory")" class="block px-4 py-2 text-gray-800 hover:bg-blue-600 hover:text-white">
+                                <i class="fas fa-history mr-2"></i> Lịch sử mua hàng
+                            </a>
+                            <a href="@Url.Action("Logout", "Login")" class="block px-4 py-2 text-red-600 hover:bg-red-700 hover:text-white">
+                                <i class="fas fa-sign-out-alt mr-2"></i> Đăng xuất
+                            </a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <a href="@Url.Action("Login", "Login")" class="flex items-center text-white hover:text-yellow-400">
+                        <i class="fas fa-user-circle mr-1"></i>
+                        Đăng nhập
+                    </a>
+                }
+            </div>
+        </div>
+    </nav>
+
+    <div class="container body-content mx-auto px-4 py-8">
+        @RenderBody()
+    </div>
+
+    <footer class="text-center py-4 bg-gray-100 dark:bg-gray-800 border-t border-gray-200 mt-8">
+        <p class="text-gray-600 dark:text-gray-400">© @DateTime.Now.ToString("yyyy") Outerity Shop</p>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    @RenderSection("Scripts", required: false)
+    <script src="@Url.Content("~/Content/layout/scripts.js")" type="text/javascript"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const categoryMenu = document.querySelector('.category-menu');
+            const categoryButton = document.getElementById('categoryMenuButton');
+
+            const userProfileMenu = document.querySelector('.user-profile-menu');
+            const userMenuButton = document.getElementById('userMenuButton');
+
+            if (categoryButton) {
+                categoryButton.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    if (userProfileMenu) userProfileMenu.classList.remove('open');
+                    categoryMenu.classList.toggle('open');
+                });
+            }
+
+            if (userMenuButton) {
+                userMenuButton.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    if (categoryMenu) categoryMenu.classList.remove('open');
+                    userProfileMenu.classList.toggle('open');
+                });
+            }
+
+            document.addEventListener('click', function (event) {
+                if (categoryMenu && !categoryMenu.contains(event.target)) {
+                    categoryMenu.classList.remove('open');
+                }
+                if (userProfileMenu && !userProfileMenu.contains(event.target)) {
+                    userProfileMenu.classList.remove('open');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

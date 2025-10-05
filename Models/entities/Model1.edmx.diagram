@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="fa83820d9fbd44068b0a033c46256943" Name="Diagram1">
+        <EntityTypeShape EntityType="outerity_shopModel.category" Width="1.5" PointX="0.75" PointY="5.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.order_items" Width="1.5" PointX="7.5" PointY="4.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.order" Width="1.5" PointX="5.25" PointY="8.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.product_images" Width="1.5" PointX="7.5" PointY="8.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.product_variants" Width="1.5" PointX="5.25" PointY="4.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.product" Width="1.5" PointX="3" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.review" Width="1.5" PointX="5.25" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.sysdiagram" Width="1.5" PointX="0.75" PointY="1.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="outerity_shopModel.user" Width="1.5" PointX="3" PointY="8.875" IsExpanded="true" />
+        <AssociationConnector Association="outerity_shopModel.FK_products_categories" ManuallyRouted="false" />
+        <AssociationConnector Association="outerity_shopModel.FK_orderitems_orders" ManuallyRouted="false" />
+        <AssociationConnector Association="outerity_shopModel.FK_orderitems_variants" ManuallyRouted="false" />
+        <AssociationConnector Association="outerity_shopModel.FK_orders_users" ManuallyRouted="false" />
+        <AssociationConnector Association="outerity_shopModel.FK_images_variants" ManuallyRouted="false" />
+        <AssociationConnector Association="outerity_shopModel.FK_variants_products" ManuallyRouted="false" />
+        <AssociationConnector Association="outerity_shopModel.FK_reviews_products" ManuallyRouted="false" />
+        <AssociationConnector Association="outerity_shopModel.FK_reviews_users" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="outerity_shopModel.MomoInfo" Width="1.5" PointX="7.375" PointY="0.75" />
+        <EntityTypeShape EntityType="outerity_shopModel.review_images" Width="1.5" PointX="7.5" PointY="11.25" />
+        <AssociationConnector Association="outerity_shopModel.FK_reviewimages_reviews" />
+        <EntityTypeShape EntityType="outerity_shopModel.cart_items" Width="1.5" PointX="10.5" PointY="8.5" />
+        <EntityTypeShape EntityType="outerity_shopModel.cart" Width="1.5" PointX="5.25" PointY="12.5" />
+        <AssociationConnector Association="outerity_shopModel.FK_cartitems_carts" />
+        <AssociationConnector Association="outerity_shopModel.FK_cartitems_variants" />
+        <AssociationConnector Association="outerity_shopModel.FK_carts_users" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>
